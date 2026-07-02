@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Generator listingów — NVIDIA proxy</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;padding:20px;max-width:900px;margin:auto}
+    .row{margin-bottom:12px}
+    #thumbPreview{max-width:240px;display:none}
+    textarea{width:100%;height:160px}
+    button{padding:8px 12px}
+    .error{color:#900}
+  </style>
+</head>
+<body>
+  <h1>Generator listingów (NVIDIA proxy)</h1>
+
+  <div class="row">
+    <label>Krótki opis designu:</label><br/>
+    <input id="designDesc" type="text" placeholder="np. pastelowy kotek, sublimacja" style="width:100%" />
+  </div>
+
+  <div class="row">
+    <label>Wgraj obraz (PNG/JPG, max 10 MB):</label><br/>
+    <input id="fileInput" type="file" accept="image/*" />
+    <div id="thumbWrap">
+      <img id="thumbPreview" src="" alt="Podgląd" />
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="genBtn">✨ Generuj listing</button>
+    <span id="status" style="margin-left:12px"></span>
+  </div>
+
+  <div class="row">
+    <label>Wynik (surowy JSON od serwera):</label>
+    <textarea id="result" readonly></textarea>
+  </div>
+
+  <div id="error" class="error"></div>
+
+<script>
+(function(){
+  const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+  const fileInput = document.getElementById('fileInput');
+  const thumb = document.getElementById('thumbPreview');
+  let base64Image = null;
+
+  fileInput.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    base64Image = null;
+    thumb.style.display = 'none';
+    if(!f) return;
+    if(!f.type.startsWith('image/')) return showError('To nie jest plik graficzny');
+    if(f.size > MAX_SIZE) return showError('Plik za duży (max 10 MB)');
+    try{
+      const dataUrl = await readFileAsDataURL(f);
+      // opcjonalnie możesz obsłużyć orientację EXIF tutaj
+      thumb.src = dataUrl;
+      thumb.style.display = 'block';
+      base64Image = dataUrl.split(',')[1];
+      clearError();
+    }catch(err){
+      showError('Błąd odczytu pliku: ' + err.message);
+    }
+  });
+
+  function readFileAsDataURL(file){
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById('genBtn').addEventListener('click', async () => {
+    clearError();
+    const btn = document.getElementById('genBtn');
+    const status = document.getElementById('status');
+    const desc = document.getElementById('designDesc').value.trim();
+    if(!desc && !base64Image) return showError('Wprowadź opis lub wgraj obraz, aby rozpocząć');
+    btn.disabled = true; status.textContent = 'Przetwarzam...';
+
+    try{
+      const payload = { image_base64: base64Image, description: desc };
+      const res = await fetch('/api/generate-listing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if(!res.ok){ showError('Błąd serwera: ' + (data.error || JSON.stringify(data))); }
+      document.getElementById('result').value = JSON.stringify(data, null, 2);
+    }catch(err){
+      showError('Błąd połączenia: ' + err.message);
+    }finally{
+      btn.disabled = false; status.textContent = '';
+    }
+  });
+
+  function showError(msg){ document.getElementById('error').textContent = msg; }
+  function clearError(){ document.getElementById('error').textContent = ''; }
+})();
+</script>
+</body>
+</html>

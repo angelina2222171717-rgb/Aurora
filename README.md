@@ -1,5 +1,12 @@
-# Aurora
+# Aurora - NVIDIA proxy feature
 
-Initial README to create default branch for repository.
+Ten branch zawiera prostą aplikację: frontend (public/index.html) do wgrywania obrazów i wpisania krótkiego opisu oraz backend (server.js) działający jako proxy, który przekazuje żądania do zewnętrznego API NVIDIA używając klucza przechowywanego w zmiennych środowiskowych.
 
-This repository will receive a new feature branch `feature/nvidia-proxy` containing a simple frontend and backend proxy to integrate with NVIDIA APIs for generating Etsy listing content.
+Instrukcja uruchomienia lokalnego:
+1. Sklonuj repo i przełącz się na branch AURORA.
+2. Skopiuj plik .env.example do .env i wypełnij NVIDIA_API_KEY oraz EXTERNAL_API_URL.
+3. Zainstaluj zależności: npm install
+4. Uruchom serwer: npm start
+5. Otwórz w przeglądarce: http://localhost:3000
+
+Uwaga: EXTERNAL_API_URL musisz podmienić zgodnie z dokumentacją NVIDIA — struktura payloadu w server.js to przykład i może wymagać dopasowania.
